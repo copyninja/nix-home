@@ -58,3 +58,12 @@
 ;(unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;(unpin! t)
+
+;;; in $DOOMDIR/packages.el
+(package! bbdb
+  :recipe (:type git
+           :repo "https://git.savannah.nongnu.org/git/bbdb.git"
+           :files (:defaults "lisp/bbdb-site.el.in")
+           :pre-build
+           (with-temp-file "lisp/bbdb-site.el"
+             (insert-file-contents "lisp/bbdb-site.el.in"))))
