@@ -1,0 +1,6 @@
+[copyninja.info]
+fqdn = debian.copyninja.info
+method = scp
+login = *
+incoming = /home/vasudev/public_websites/debian/mini-dinstall/incoming
+post_upload_command = ssh copyninja.info mini-dinstall -b && sign-remote copyninja.info:public_websites/debian/stretch-backports/Release

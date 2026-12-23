@@ -7,6 +7,7 @@
     ./modules/tmux.nix
     ./modules/emacs.nix
     ./modules/kaage.nix
+    ./modules/debian.nix
   ];
 
   home.username = "vasudev";
@@ -30,4 +31,7 @@
 
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
+
+  # Add e.g. "trixie" here and run `home-manager switch` to create its tarball
+  debian.sbuildDistributions = [ "unstable" ];
 }
