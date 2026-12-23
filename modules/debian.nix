@@ -33,8 +33,8 @@ in
   };
 
   config = {
-    home.file.".dput.cf".source = ../dput.cf;
-    xdg.configFile."sbuild/config.pl".source = ../sbuild/config.pl;
+    home.file.".dput.cf".source = ../files/dput.cf;
+    xdg.configFile."sbuild/config.pl".source = ../files/sbuild/config.pl;
 
     systemd.user.services.sbuild-refresh-tarball = {
       Unit = {

@@ -2,7 +2,7 @@
 
 {
   home.file.".doom.d" = {
-    source = ../doom.d;
+    source = ../files/doom.d;
     recursive = true;
   };
 }

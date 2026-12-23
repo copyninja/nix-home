@@ -2,7 +2,7 @@
 
 {
   # tmux status-right helpers (need `acpi` on PATH)
-  xdg.configFile."tmux/scripts".source = ../tmux/scripts;
+  xdg.configFile."tmux/scripts".source = ../files/tmux/scripts;
 
   programs.tmux = {
     enable = true;
