@@ -9,6 +9,7 @@
     ./modules/kaage.nix
     ./modules/debian.nix
     ./modules/gpg.nix
+    ./modules/rclone.nix
   ];
 
   home.username = "vasudev";
