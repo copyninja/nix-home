@@ -11,6 +11,10 @@
       use std/util "path add"
       path add "/nix/var/nix/profiles/default/bin"
       path add $"($env.HOME)/.nix-profile/bin"
+
+      $env.GPG_TTY = (try { ^tty | str trim } catch { "" })
+      $env.SSH_AUTH_SOCK = (try { ^gpgconf --list-dirs agent-ssh-socket | str trim } catch { "" })
+      try { ^gpg-connect-agent updatestartuptty /bye | ignore }
     '';
   };
 
@@ -22,6 +26,10 @@
       if test -e /usr/share/autojump/autojump.fish
           source /usr/share/autojump/autojump.fish
       end
+
+      set -gx GPG_TTY (tty)
+      set -gx SSH_AUTH_SOCK (gpgconf --list-dirs agent-ssh-socket)
+      gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
     '';
   };
 

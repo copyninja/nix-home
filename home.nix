@@ -8,6 +8,7 @@
     ./modules/emacs.nix
     ./modules/kaage.nix
     ./modules/debian.nix
+    ./modules/gpg.nix
   ];
 
   home.username = "vasudev";
