@@ -8,7 +8,8 @@ Targeted memory tuning for a Debian laptop running **ZRAM** (`zstd`), **MGLRU**,
 - `sysctl/99-memory-tuning.conf` — Static sysctl defaults tuned for ZRAM (`swappiness=150`, `page-cluster=0`, `min_free_kbytes=65536`, etc.).
 - `tmpfiles.d/memory-tuning.conf` — Boot-time sysfs writes for THP (`madvise`) and MGLRU (`min_ttl_ms=1000`).
 - `tmpfiles.d/damon-tuning.conf` — Boot-time `damon_stat` + `damon_reclaim` configuration (Step 4).
-- `tune-memory.sh` — RAM-aware script that inspects `/proc/meminfo` and `/proc/swaps` and generates/applies scaled settings, plus DAMON helpers (`damon-status`, `damon-enable`, `damon-disable`).
+- `oom/` — Reference configs for `earlyoom` (Hyprland/tmux) and `systemd-oomd` (GNOME/KDE).
+- `tune-memory.sh` — RAM-aware script that inspects `/proc/meminfo` and `/proc/swaps` and generates/applies scaled settings, plus DAMON (`damon-status`, `damon-enable`, `damon-disable`) and OOM (`oom-status`, `oom-install [auto|earlyoom|systemd-oomd]`) helpers.
 
 ## Quick Start
 

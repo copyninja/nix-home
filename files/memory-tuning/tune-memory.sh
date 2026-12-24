@@ -6,6 +6,9 @@ set -euo pipefail
 SYSCTL_TARGET="/etc/sysctl.d/99-memory-tuning.conf"
 TMPFILES_TARGET="/etc/tmpfiles.d/memory-tuning.conf"
 DAMON_TMPFILES_TARGET="/etc/tmpfiles.d/damon-tuning.conf"
+EARLYOOM_TARGET="/etc/default/earlyoom"
+OOMD_CONF_TARGET="/etc/systemd/oomd.conf.d/10-desktop.conf"
+OOMD_SLICE_TARGET="/etc/systemd/user/app.slice.d/10-oomd.conf"
 CONFLICT_SYSCTL="/etc/sysctl.d/swap_configure.conf"
 
 get_mem_total_kb() {
@@ -231,9 +234,110 @@ cmd_damon_disable() {
   echo "Disabled damon_stat and damon_reclaim and removed $DAMON_TMPFILES_TARGET."
 }
 
+detect_oom_backend() {
+  local desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+  case "${desktop,,}" in
+    *gnome*|*kde*|*plasma*|*xfce*|*cinnamon*|*mate*|*lxqt*)
+      echo "systemd-oomd"
+      return
+      ;;
+  esac
+  if pgrep -x "gnome-shell|plasmashell|xfce4-session|cinnamon" >/dev/null 2>&1; then
+    echo "systemd-oomd"
+  else
+    echo "earlyoom"
+  fi
+}
+
+render_earlyoom_conf() {
+  cat <<'EOF'
+# earlyoom configuration for non-DE / Hyprland / tmux setups
+# -r 5   : report interval (5s)
+# -m 5   : trigger when available RAM < 5%
+# -s 10  : trigger when free swap (ZRAM) < 10%
+EARLYOOM_ARGS="-r 5 -m 5 -s 10 --avoid '(^|/)(Hyprland|Xwayland|tmux|sshd|systemd|init)$' --prefer '(^|/)(chrome|chromium|firefox|firefox-esr|cc1plus|ld|rust-analyzer|node)$'"
+EOF
+}
+
+render_oomd_conf() {
+  cat <<'EOF'
+# systemd-oomd configuration for full DE setups (GNOME / KDE)
+[OOM]
+SwapUsedLimit=80%
+DefaultMemoryPressureLimit=50%
+DefaultMemoryPressureDurationSec=5s
+EOF
+}
+
+render_oomd_slice_conf() {
+  cat <<'EOF'
+[Slice]
+ManagedOOMMemoryPressure=kill
+ManagedOOMSwap=kill
+EOF
+}
+
+cmd_oom_status() {
+  echo "=== OOM Backend Detection ==="
+  printf "XDG_CURRENT_DESKTOP: %s\n" "${XDG_CURRENT_DESKTOP:-unset}"
+  printf "Recommended backend: %s\n" "$(detect_oom_backend)"
+  echo
+  echo "=== Services ==="
+  printf "earlyoom:     %s\n" "$(systemctl is-active earlyoom 2>/dev/null || echo inactive/not-installed)"
+  printf "systemd-oomd: %s\n" "$(systemctl is-active systemd-oomd 2>/dev/null || echo inactive/not-installed)"
+}
+
+cmd_oom_install() {
+  require_root "oom-install"
+  local mode="${1:-auto}"
+  if [[ "$mode" == "auto" ]]; then
+    mode="$(detect_oom_backend)"
+    echo "Auto-detected OOM backend: $mode"
+  fi
+
+  case "$mode" in
+    earlyoom)
+      render_earlyoom_conf > "$EARLYOOM_TARGET"
+      chmod 0644 "$EARLYOOM_TARGET"
+      echo "Wrote $EARLYOOM_TARGET."
+      if systemctl is-active --quiet systemd-oomd 2>/dev/null; then
+        systemctl disable --now systemd-oomd || true
+      fi
+      if command -v earlyoom >/dev/null 2>&1; then
+        systemctl enable --now earlyoom
+        systemctl restart earlyoom
+        echo "Enabled and started earlyoom."
+      else
+        echo "NOTE: earlyoom is not installed yet. Run: sudo apt install -y earlyoom && sudo systemctl enable --now earlyoom"
+      fi
+      ;;
+    systemd-oomd)
+      mkdir -p "$(dirname "$OOMD_CONF_TARGET")" "$(dirname "$OOMD_SLICE_TARGET")"
+      render_oomd_conf > "$OOMD_CONF_TARGET"
+      render_oomd_slice_conf > "$OOMD_SLICE_TARGET"
+      chmod 0644 "$OOMD_CONF_TARGET" "$OOMD_SLICE_TARGET"
+      echo "Wrote $OOMD_CONF_TARGET and $OOMD_SLICE_TARGET."
+      if systemctl is-active --quiet earlyoom 2>/dev/null; then
+        systemctl disable --now earlyoom || true
+      fi
+      if [[ -x /lib/systemd/systemd-oomd || -x /usr/lib/systemd/systemd-oomd ]]; then
+        systemctl enable --now systemd-oomd
+        systemctl restart systemd-oomd
+        echo "Enabled and started systemd-oomd."
+      else
+        echo "NOTE: systemd-oomd is not installed yet. Run: sudo apt install -y systemd-oomd && sudo systemctl enable --now systemd-oomd"
+      fi
+      ;;
+    *)
+      echo "Error: unknown OOM mode '$mode' (expected: auto, earlyoom, systemd-oomd)" >&2
+      exit 1
+      ;;
+  esac
+}
+
 usage() {
   cat <<EOF
-Usage: $0 <status|print|apply|install|damon-status|damon-enable|damon-disable>
+Usage: $0 <status|print|apply|install|damon-status|damon-enable|damon-disable|oom-status|oom-install>
 
   status         Show current memory, sysctl, THP, and MGLRU settings
   print          Print RAM-scaled sysctl and tmpfiles configs (dry-run)
@@ -242,6 +346,8 @@ Usage: $0 <status|print|apply|install|damon-status|damon-enable|damon-disable>
   damon-status   Show damon_stat and damon_reclaim parameters/counters (requires root)
   damon-enable   Install ${DAMON_TMPFILES_TARGET} and enable DAMON (requires root)
   damon-disable  Disable DAMON and remove ${DAMON_TMPFILES_TARGET} (requires root)
+  oom-status     Show detected DE and earlyoom / systemd-oomd status
+  oom-install    Configure earlyoom or systemd-oomd [auto|earlyoom|systemd-oomd] (requires root)
 EOF
 }
 
@@ -253,5 +359,7 @@ case "${1:-}" in
   damon-status)  cmd_damon_status ;;
   damon-enable)  cmd_damon_enable ;;
   damon-disable) cmd_damon_disable ;;
+  oom-status)    cmd_oom_status ;;
+  oom-install)   cmd_oom_install "${2:-auto}" ;;
   *)             usage; exit 1 ;;
 esac

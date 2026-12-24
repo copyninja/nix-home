@@ -1,0 +1,6 @@
+# earlyoom configuration for non-DE / Hyprland / tmux setups
+# Installed to /etc/default/earlyoom
+# -r 5   : report interval (5s)
+# -m 5   : trigger when available RAM < 5%
+# -s 10  : trigger when free swap (ZRAM) < 10%
+EARLYOOM_ARGS="-r 5 -m 5 -s 10 --avoid '(^|/)(Hyprland|Xwayland|tmux|sshd|systemd|init)$' --prefer '(^|/)(chrome|chromium|firefox|firefox-esr|cc1plus|ld|rust-analyzer|node)$'"
