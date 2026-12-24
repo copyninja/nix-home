@@ -192,9 +192,9 @@ cmd_damon_status() {
 
 render_damon_tmpfiles() {
   cat <<'EOF'
-# Proactive DAMON reclaim + lightweight idle-memory telemetry (Step 4)
+# Proactive DAMON reclaim (Step 4)
+# Note: damon_reclaim and damon_stat cannot run simultaneously (exclusive paddr context).
 # Order matters: write parameters BEFORE enabling=Y.
-w /sys/module/damon_stat/parameters/enabled                    - - - - Y
 w /sys/module/damon_reclaim/parameters/min_age                 - - - - 300000000
 w /sys/module/damon_reclaim/parameters/quota_ms                - - - - 10
 w /sys/module/damon_reclaim/parameters/quota_sz                - - - - 134217728
@@ -209,10 +209,18 @@ EOF
 
 cmd_damon_enable() {
   require_root "damon-enable"
+  # Ensure damon_stat isn't holding the exclusive paddr context
+  if [[ -w /sys/module/damon_stat/parameters/enabled ]]; then
+    echo N > /sys/module/damon_stat/parameters/enabled 2>/dev/null || true
+  fi
+  # Disable damon_reclaim first if already running so tmpfiles --create is idempotent
+  if [[ -w /sys/module/damon_reclaim/parameters/enabled ]]; then
+    echo N > /sys/module/damon_reclaim/parameters/enabled 2>/dev/null || true
+  fi
   render_damon_tmpfiles > "$DAMON_TMPFILES_TARGET"
   chmod 0644 "$DAMON_TMPFILES_TARGET"
   systemd-tmpfiles --create "$DAMON_TMPFILES_TARGET"
-  echo "Enabled damon_stat and damon_reclaim (persisted at $DAMON_TMPFILES_TARGET)."
+  echo "Enabled damon_reclaim (persisted at $DAMON_TMPFILES_TARGET)."
 }
 
 cmd_damon_disable() {
