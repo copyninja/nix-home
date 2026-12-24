@@ -10,6 +10,7 @@
     ./modules/debian.nix
     ./modules/gpg.nix
     ./modules/rclone.nix
+    ./modules/memory-tuning.nix
   ];
 
   home.username = "vasudev";
