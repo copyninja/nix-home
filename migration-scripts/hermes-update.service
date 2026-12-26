@@ -1,0 +1,8 @@
+[Unit]
+Description=Automated Hermes Agent Update (snapshot + unprivileged update + restart)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/hermes/update-hermes.sh
