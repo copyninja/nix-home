@@ -22,11 +22,11 @@
     },
     "hyprland-config": {
       "locked": {
-        "lastModified": 1798264493,
-        "narHash": "sha256-n401PIIo4KY6nuD7fNoqG40dSHUT9i2jP/OZZb/61hY=",
+        "lastModified": 1798271537,
+        "narHash": "sha256-dkuPOYQoB6Iwrk4fBFLel8Y0Eqq11XacBVNoDstsAzs=",
         "ref": "refs/heads/main",
-        "rev": "499cb4c0d5becdb9f23ae565c353f90451b84227",
-        "revCount": 28,
+        "rev": "941a8fdee6f5723f63bd79e390bbfddc4ee34095",
+        "revCount": 30,
         "type": "git",
         "url": "file:///home/vasudev/Documents/personal/gemini-cli-projects/hyprland-config"
       },
