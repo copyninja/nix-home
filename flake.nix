@@ -12,10 +12,13 @@
       url = "github:kaagedev/kaage";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    hyprland-config = {
+      url = "git+file:///home/vasudev/Documents/personal/gemini-cli-projects/hyprland-config";
+    };
   };
 
   outputs =
-    { nixpkgs, home-manager, kaage, ... }:
+    { nixpkgs, home-manager, kaage, hyprland-config, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -29,6 +32,7 @@
         modules = [
           ./home.nix
           kaage.homeManagerModules.default
+          hyprland-config.homeManagerModules.default
         ];
 
         # Optionally use extraSpecialArgs

@@ -20,6 +20,21 @@
         "type": "github"
       }
     },
+    "hyprland-config": {
+      "locked": {
+        "lastModified": 1798264493,
+        "narHash": "sha256-n401PIIo4KY6nuD7fNoqG40dSHUT9i2jP/OZZb/61hY=",
+        "ref": "refs/heads/main",
+        "rev": "499cb4c0d5becdb9f23ae565c353f90451b84227",
+        "revCount": 28,
+        "type": "git",
+        "url": "file:///home/vasudev/Documents/personal/gemini-cli-projects/hyprland-config"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/vasudev/Documents/personal/gemini-cli-projects/hyprland-config"
+      }
+    },
     "kaage": {
       "inputs": {
         "nixpkgs": [
@@ -60,6 +75,7 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "hyprland-config": "hyprland-config",
         "kaage": "kaage",
         "nixpkgs": "nixpkgs"
       }
